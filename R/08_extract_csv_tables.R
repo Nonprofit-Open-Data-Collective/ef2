@@ -386,8 +386,9 @@ extract_csv_tables <- function(wd,
   }
 
   # ---- Split tables by type ----
-  t00 <- grep("-T00-", table_names, value = TRUE)
-  t01 <- grep("-T[0-9][1-9]-", table_names, value = TRUE)
+  tk  <- split_table_names(table_names)
+  t00 <- tk$t00
+  t01 <- tk$t01
 
   # ---- Main loop ----
   for (year in years) {
@@ -421,4 +422,20 @@ extract_csv_tables <- function(wd,
   
   csv_files <- list.files(file.path(wd,"CSV"))
   invisible(csv_files)
+}
+
+
+#' Split table names into one-row-per-filing and repeating tables
+#'
+#' `-T00-` tables are built with [build_table()], one row per filing; every
+#' other table number (`-T01-` to `-T99-`) with [build_rdb_table()]. The
+#' earlier pattern, `-T[0-9][1-9]-`, skipped the numbers ending in 0 (`T10`,
+#' `T20`, ...), which the 990-PF and 990-T concordances use.
+#'
+#' @param table_names Character vector of table names.
+#' @return A list with `t00` and `t01`.
+#' @keywords internal
+split_table_names <- function( table_names ) {
+  list( t00 = grep( "-T00-", table_names, value = TRUE ),
+        t01 = grep( "-T(0[1-9]|[1-9][0-9])-", table_names, value = TRUE ) )
 }
