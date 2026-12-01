@@ -11,7 +11,8 @@ build_database(
   ccf = NULL,
   path = ".",
   is_update = FALSE,
-  workers = NULL
+  workers = NULL,
+  db_prefix = "EFILE"
 )
 }
 \arguments{
@@ -34,6 +35,11 @@ than a full-year rebuild.}
 work is network-bound (each worker mostly waits on XML downloads), setting
 this above the physical core count can substantially raise throughput for
 large jobs. Be considerate of the source S3 endpoint when raising it.}
+
+\item{db_prefix}{Database name prefix (default \code{"EFILE"}). The database
+is \verb{<db_prefix><year>.duckdb}, and its tables are read as
+\verb{<db_prefix><year>.<TABLE>}. Use \code{"EFILE990T"} for the 990-T archives
+(see \code{\link[=build_database_990t]{build_database_990t()}}).}
 }
 \value{
 Invisibly returns the path to the merged DuckDB database.

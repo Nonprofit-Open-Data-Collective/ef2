@@ -96,6 +96,18 @@ reference:
   - write_batches
   - gather_batches
   - remove_batch
+- title: Form 990-T
+  desc: >
+    Build the 990-T archives and tables separately from the 990, into
+    `EFILE990T<year>.duckdb`.
+  contents:
+  - form_990t
+  - prep_index_990t
+  - split_index_990t
+  - build_database_990t
+  - resume_build_database_990t
+  - extract_tables_990t
+  - xpath_report_990t
 - title: Flattening XML
   desc: >
     Convert one nested 990 XML filing into a long, one-row-per-node table.

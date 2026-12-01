@@ -4,7 +4,7 @@
 \alias{add_exempt_type}
 \title{Add \code{F9_00_ORG_EXEMPT_TYPE} to the 990 header table}
 \usage{
-add_exempt_type(db_tbl, year, con)
+add_exempt_type(db_tbl, year, con, db_prefix = "EFILE")
 }
 \arguments{
 \item{db_tbl}{Lazy tibble of the header table, with \code{OBJECTID}.}
@@ -12,6 +12,11 @@ add_exempt_type(db_tbl, year, con)
 \item{year}{Integer tax year.}
 
 \item{con}{DBI connection.}
+
+\item{db_prefix}{Database name prefix (default \code{"EFILE"}). The database
+is \verb{<db_prefix><year>.duckdb}, and its tables are read as
+\verb{<db_prefix><year>.<TABLE>}. Use \code{"EFILE990T"} for the 990-T archives
+(see \code{\link[=build_database_990t]{build_database_990t()}}).}
 }
 \value{
 \code{db_tbl} with \code{F9_00_ORG_EXEMPT_TYPE} added.

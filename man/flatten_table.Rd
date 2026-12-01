@@ -4,7 +4,7 @@
 \alias{flatten_table}
 \title{Flatten a logical RDB table into wide format from FLATXML}
 \usage{
-flatten_table(table_name, year, con)
+flatten_table(table_name, year, con, db_prefix = "EFILE")
 }
 \arguments{
 \item{table_name}{Character table identifier in the concordance.}
@@ -12,6 +12,11 @@ flatten_table(table_name, year, con)
 \item{year}{Integer year.}
 
 \item{con}{DBI connection to DuckDB.}
+
+\item{db_prefix}{Database name prefix (default \code{"EFILE"}). The database
+is \verb{<db_prefix><year>.duckdb}, and its tables are read as
+\verb{<db_prefix><year>.<TABLE>}. Use \code{"EFILE990T"} for the 990-T archives
+(see \code{\link[=build_database_990t]{build_database_990t()}}).}
 }
 \value{
 A lazy tibble (dbplyr) that can be \code{collect()}ed.

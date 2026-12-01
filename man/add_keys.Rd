@@ -4,7 +4,7 @@
 \alias{add_keys}
 \title{Add KEYS columns to a flattened table}
 \usage{
-add_keys(db_tbl, table_name, year, cc_file, con)
+add_keys(db_tbl, table_name, year, cc_file, con, db_prefix = "EFILE")
 }
 \arguments{
 \item{db_tbl}{Lazy tibble (or data frame).}
@@ -16,6 +16,11 @@ add_keys(db_tbl, table_name, year, cc_file, con)
 \item{cc_file}{Concordance crosswalk data frame.}
 
 \item{con}{DBI connection.}
+
+\item{db_prefix}{Database name prefix (default \code{"EFILE"}). The database
+is \verb{<db_prefix><year>.duckdb}, and its tables are read as
+\verb{<db_prefix><year>.<TABLE>}. Use \code{"EFILE990T"} for the 990-T archives
+(see \code{\link[=build_database_990t]{build_database_990t()}}).}
 }
 \value{
 A tibble with KEYS columns relocated first.
