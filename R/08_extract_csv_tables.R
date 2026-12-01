@@ -247,20 +247,25 @@ build_rdb_table <- function( table_name, year, TABLE.HEADERS, con, cc_file,
     # cells: TY2012 7,477,128 by header regex against 156,696 by RDB_TABLE;
     # TY2024 identical either way. 31 collisions across 17 tables in total.
     # See dev/UPSTREAM-ISSUES.md EF2-6 and dev/PLAN-fix-build-rdb-table.md.
-    sel <- db %>% dplyr::filter( .data$RDB_TABLE == table_name )
+    #
+    # table_rows() also makes TABLE_ID unique where a group repeats inside a
+    # repeating document (EF2-13, Schedule K copies; 990-T Schedule A) and adds
+    # PARENT_ID for such nested tables.
+    rows <- table_rows( table_name = table_name, year = year, con = con, db_prefix = db_prefix )
   } else {
     # LEGACY, retained only to reproduce pre-fix output for diffing.
     # The regex MUST be built outside the filter: dbplyr cannot translate
     # paste0(collapse=) to SQL, so an inline paste0 fails at execution.
     hd <- gsub( "//", "/", TABLE.HEADERS[[ table_name ]] )
     xpath_versions <- paste0( hd, collapse = "|" )
-    sel <- db %>% dplyr::filter( grepl( xpath_versions, .data$XPATH2 ) )
+    rows <- db %>%
+      dplyr::filter( grepl( xpath_versions, .data$XPATH2 ) ) %>%
+      dplyr::filter( .data$TYPE == "terminal" ) %>%
+      dplyr::select( .data$OBJECTID, .data$TABLE_ID, .data$VARIABLE_NAME, .data$VALUE )
   }
 
-  wide_xx <- sel %>%
-    dplyr::filter( .data$TYPE == "terminal" ) %>%
-    dplyr::select( .data$OBJECTID, .data$TABLE_ID, .data$VARIABLE_NAME, .data$VALUE ) %>%
-    tidyr::pivot_wider( 
+  wide_xx <- rows %>%
+    tidyr::pivot_wider(
       names_from = .data$VARIABLE_NAME, 
       values_from = .data$VALUE,
       values_fill = "" )  
@@ -283,14 +288,15 @@ build_rdb_table <- function( table_name, year, TABLE.HEADERS, con, cc_file,
   # in as stray columns -- AddressOfContractor is column 30 of the published
   # F9-P07-T02-CONTRACTORS-2012.CSV. Warn rather than stop; a surprise here is
   # worth surfacing but not worth aborting a multi-year rebuild over.
-  stray <- setdiff( colnames( wide_xx ), c( key.names, "TABLE_ID", new.order ) )
+  row.keys <- intersect( c( "TABLE_ID", "PARENT_ID" ), colnames( wide_xx ) )
+  stray <- setdiff( colnames( wide_xx ), c( key.names, row.keys, new.order ) )
   if ( length( stray ) ) {
     warning( sprintf( "%s-%s: %d column(s) not in the concordance: %s",
                       table_name, year, length( stray ),
                       paste( stray, collapse = ", " ) ), call. = FALSE )
   }
 
-  wide_xx <- wide_xx %>% dplyr::relocate( c( key.names, "TABLE_ID", new.order ) )
+  wide_xx <- wide_xx %>% dplyr::relocate( dplyr::all_of( c( key.names, row.keys, new.order ) ) )
 
   dest <- if ( post_to_s3 ) s3_public_base() else "CSV/"
   write_table_output( db_tbl = wide_xx, table_name = table_name, year = year,

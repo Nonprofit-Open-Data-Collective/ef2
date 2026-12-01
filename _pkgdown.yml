@@ -178,6 +178,7 @@ reference:
   - extract_csv_tables
   - build_table
   - build_rdb_table
+  - table_rows
   - flatten_table
   - add_keys
   - get_table_names

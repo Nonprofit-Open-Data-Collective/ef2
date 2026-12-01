@@ -1521,7 +1521,33 @@ Nothing stops it from recurring: any future mapping of a repeating xpath to a
 Detail: `RELABEL_2023/work/pivot_collisions.csv` has one row per table and
 variable, with v1 and v2 counts.
 
-### Status in efile_v2_3 (2026-10-06): unchanged, now published
+### Fix 3 in the development version (2026-12-01): row renumbering, not a new key format
+
+Fix 3 is implemented without changing the `TABLE_ID` format. The new
+`table_rows()` (`R/15_table_rows.R`), called by `build_rdb_table()`, works in
+four steps:
+
+1. **Row group.** It finds each xpath's row group: the deepest element above
+   the field that carries a repeat index in any filing.
+2. **Existing keys.** It keeps the existing `TABLE_ID` wherever each one covers
+   a single row-group instance.
+3. **Renumbering.** It renumbers, in document order, only the filings where one
+   `TABLE_ID` covers several instances.
+4. **`PARENT_ID`.** It adds `PARENT_ID`, the repeating ancestor's index, to
+   nested tables.
+
+It needs no re-parse: `FLATXML.XPATH` keeps every index. Measured on the 990-T
+archives with the draft 990-T crosswalk (concordance990 `data-raw/990t/`),
+cells the pivot drops in MANY tables:
+
+| year | before | after | tables with `PARENT_ID` |
+|---|---|---|---|
+| TY2021 | 1,344 | 0 | 26 |
+| TY2023 | 1,157 | 0 | 25 |
+
+Schedule K on the 990 is the same mechanism. It is not measured here: no 990
+archive was local. Fixes 1, 2 and 4 are unchanged.
+
 
 v2_3 is the v2 labelling measured above, with no change to the builders. The
 "under v2" column is therefore what the published v2_3 tables lose: none of fixes
