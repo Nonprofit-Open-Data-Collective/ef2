@@ -1,5 +1,25 @@
 # ef2 (development version)
 
+## Unique row keys in nested tables (EF2-13, fix 3)
+
+* `build_rdb_table()` no longer merges rows when a group repeats inside a
+  document or group that also repeats: Schedule K copies on the 990, and
+  Schedule A (one per trade or business), Form 4562 and Form 8949 copies on the
+  990-T. `TABLE_ID` came from the last repeat index only, so
+  `ScheduleA[1]/OfficerGrp[2]` and `ScheduleA[3]/OfficerGrp[2]` shared a row and
+  the pivot kept one value of each field. The rows now come from the new
+  `table_rows()`. It keeps every existing `TABLE_ID` where it is already unique,
+  and renumbers in document order only the rows of filings where one
+  `TABLE_ID` covered more than one row. On the 990-T archives this recovers
+  1,157 cells in TY2023 and 1,344 in TY2021; none are lost after.
+* Nested tables gain a `PARENT_ID` column after `TABLE_ID`: the repeat index
+  of the row's repeating ancestor (e.g. the Schedule A copy), in the
+  `TABLE_ID` format. It joins a nested row to its parent table's `TABLE_ID`.
+  Tables without nesting are unchanged.
+* `TABLE_ID` values change only for the rows that were merged before. A
+  list-valued field inside such a row now stays in that row instead of
+  spreading over other rows' `TABLE_ID`s.
+
 ## Form 990-T
 
 * New functions build the 990-T on its own, as the 990-PF is, into
