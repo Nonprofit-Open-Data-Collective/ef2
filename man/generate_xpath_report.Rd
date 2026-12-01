@@ -8,7 +8,8 @@ generate_xpath_report(
   year,
   base_path,
   output_dir = "xpath_reports",
-  shutdown = TRUE
+  shutdown = TRUE,
+  db_prefix = "EFILE"
 )
 }
 \arguments{
@@ -23,6 +24,11 @@ Defaults to \code{"xpath_reports"}.}
 
 \item{shutdown}{Logical. Whether to shut down DuckDB completely after disconnecting.
 Defaults to \code{TRUE}.}
+
+\item{db_prefix}{Database name prefix (default \code{"EFILE"}). The database
+is \verb{<db_prefix><year>.duckdb}, and its tables are read as
+\verb{<db_prefix><year>.<TABLE>}. Use \code{"EFILE990T"} for the 990-T archives
+(see \code{\link[=build_database_990t]{build_database_990t()}}).}
 }
 \value{
 Invisibly returns a data frame with columns:

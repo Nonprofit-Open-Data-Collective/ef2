@@ -4,7 +4,7 @@
 \alias{resume_build_database}
 \title{Resume a partial DuckDB build}
 \usage{
-resume_build_database(year, ccf = NULL, path = ".")
+resume_build_database(year, ccf = NULL, path = ".", db_prefix = "EFILE")
 }
 \arguments{
 \item{year}{Integer. Data year (subdirectory name).}
@@ -12,6 +12,11 @@ resume_build_database(year, ccf = NULL, path = ".")
 \item{ccf}{Concordance crosswalk, prepared via \code{prep_concordance()}.}
 
 \item{path}{Project directory containing the year subfolder.}
+
+\item{db_prefix}{Database name prefix (default \code{"EFILE"}). The database
+is \verb{<db_prefix><year>.duckdb}, and its tables are read as
+\verb{<db_prefix><year>.<TABLE>}. Use \code{"EFILE990T"} for the 990-T archives
+(see \code{\link[=build_database_990t]{build_database_990t()}}).}
 }
 \value{
 Invisibly returns the path to the merged DuckDB database.

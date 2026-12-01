@@ -23,6 +23,10 @@
 #'   Defaults to `"xpath_reports"`.
 #' @param shutdown Logical. Whether to shut down DuckDB completely after disconnecting.
 #'   Defaults to `TRUE`.
+#' @param db_prefix Database name prefix (default `"EFILE"`). The database
+#'   is `<db_prefix><year>.duckdb`, and its tables are read as
+#'   `<db_prefix><year>.<TABLE>`. Use `"EFILE990T"` for the 990-T archives
+#'   (see [build_database_990t()]).
 #'
 #' @return Invisibly returns a data frame with columns:
 #'   \describe{
@@ -44,7 +48,8 @@
 generate_xpath_report <- function(year,
                                   base_path,
                                   output_dir = "xpath_reports",
-                                  shutdown = TRUE) {
+                                  shutdown = TRUE,
+                                  db_prefix = "EFILE") {
   # Load required packages
   if (!requireNamespace("DBI", quietly = TRUE) ||
       !requireNamespace("duckdb", quietly = TRUE)) {
@@ -52,7 +57,7 @@ generate_xpath_report <- function(year,
   }
 
   # Construct database path
-  db_path <- file.path(base_path, year, paste0("EFILE", year, ".duckdb"))
+  db_path <- file.path(base_path, year, paste0(db_prefix, year, ".duckdb"))
 
   if (!file.exists(db_path)) {
     stop("Database not found at: ", db_path)

@@ -4,11 +4,16 @@
 \alias{exempt_type_sql}
 \title{SQL deriving each filing's tax-exempt status as one string}
 \usage{
-exempt_type_sql(year)
+exempt_type_sql(year, db_prefix = "EFILE")
 }
 \arguments{
-\item{year}{Integer tax year; tables are read as \verb{EFILE<year>.FLATXML} and
-\verb{EFILE<year>.ATTRIBUTES}.}
+\item{year}{Integer tax year; tables are read as \verb{<db_prefix><year>.FLATXML} and
+\verb{<db_prefix><year>.ATTRIBUTES}.}
+
+\item{db_prefix}{Database name prefix (default \code{"EFILE"}). The database
+is \verb{<db_prefix><year>.duckdb}, and its tables are read as
+\verb{<db_prefix><year>.<TABLE>}. Use \code{"EFILE990T"} for the 990-T archives
+(see \code{\link[=build_database_990t]{build_database_990t()}}).}
 }
 \value{
 A character string of SQL.

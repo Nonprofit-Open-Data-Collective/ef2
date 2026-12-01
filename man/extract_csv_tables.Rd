@@ -11,6 +11,7 @@ extract_csv_tables(
   ccf = NULL,
   table_headers = NULL,
   output = c("csv", "parquet", "both"),
+  db_prefix = "EFILE",
   ...
 )
 }
@@ -31,6 +32,11 @@ schema details for relational table construction.}
 \item{output}{One of \code{"csv"} (default, unchanged behaviour), \code{"parquet"}, or
 \code{"both"}. Passed through to \code{\link[=build_table]{build_table()}} and \code{\link[=build_rdb_table]{build_rdb_table()}}, which
 write both formats from one materialised temp table.}
+
+\item{db_prefix}{Database name prefix (default \code{"EFILE"}). The database
+is \verb{<db_prefix><year>.duckdb}, and its tables are read as
+\verb{<db_prefix><year>.<TABLE>}. Use \code{"EFILE990T"} for the 990-T archives
+(see \code{\link[=build_database_990t]{build_database_990t()}}).}
 
 \item{...}{Further arguments passed to \code{\link[=write_table_output]{write_table_output()}}.}
 }

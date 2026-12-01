@@ -23,6 +23,10 @@
 #'   work is network-bound (each worker mostly waits on XML downloads), setting
 #'   this above the physical core count can substantially raise throughput for
 #'   large jobs. Be considerate of the source S3 endpoint when raising it.
+#' @param db_prefix Database name prefix (default `"EFILE"`). The database
+#'   is `<db_prefix><year>.duckdb`, and its tables are read as
+#'   `<db_prefix><year>.<TABLE>`. Use `"EFILE990T"` for the 990-T archives
+#'   (see [build_database_990t()]).
 #'
 #' @return Invisibly returns the path to the merged DuckDB database.
 #'
@@ -33,14 +37,15 @@
 #' }
 #' @export
 build_database <- function(year, urls = NULL, group.size = 25,
-                           ccf = NULL, path = ".", is_update=FALSE, workers = NULL) {
+                           ccf = NULL, path = ".", is_update=FALSE, workers = NULL,
+                           db_prefix = "EFILE") {
 
   # Evaluate every argument now. An unevaluated argument keeps the caller's
   # environment alive, and the worker closures below reference this frame, so
   # future would serialize the caller's objects to each worker (update_db()
   # once sent a 2.1 GB index this way).
   force(year); force(urls); force(group.size); force(ccf); force(path)
-  force(is_update); force(workers)
+  force(is_update); force(workers); force(db_prefix)
 
   # --- Helper: portable in-memory detection ---
   is_in_memory_duckdb <- function(con) {
@@ -172,8 +177,8 @@ build_database <- function(year, urls = NULL, group.size = 25,
   # --- Merge all worker databases ---
   future::plan(future::sequential)
   release_claimed_batches(year_path)   # failed batches stay in batches/ for a resume
-  main_db <- file.path(year_path, paste0("EFILE", year, ".duckdb"))
-  if(is_update){main_db <- file.path(year_path, paste0("EFILE", year, "_UPDATE.duckdb"))}
+  main_db <- file.path(year_path, paste0(db_prefix, year, ".duckdb"))
+  if(is_update){main_db <- file.path(year_path, paste0(db_prefix, year, "_UPDATE.duckdb"))}
   # EF2-14: a resumed run hands out only the remaining batches, so workers it
   # does not start keep shards from the earlier run that were never merged
   # (TY2012 lost 7,100 filings this way). Merge every shard in the year folder,
@@ -277,6 +282,10 @@ collect_worker_dbs <- function(year_path, year, worker_dbs = character()) {
 #' @param year Integer. Data year (subdirectory name).
 #' @param ccf Concordance crosswalk, prepared via \code{prep_concordance()}.
 #' @param path Project directory containing the year subfolder.
+#' @param db_prefix Database name prefix (default `"EFILE"`). The database
+#'   is `<db_prefix><year>.duckdb`, and its tables are read as
+#'   `<db_prefix><year>.<TABLE>`. Use `"EFILE990T"` for the 990-T archives
+#'   (see [build_database_990t()]).
 #'
 #' @return Invisibly returns the path to the merged DuckDB database.
 #' @examples
@@ -284,7 +293,7 @@ collect_worker_dbs <- function(year_path, year, worker_dbs = character()) {
 #' resume_build_database(2021, path = "data")
 #' }
 #' @export
-resume_build_database <- function(year, ccf = NULL, path = ".") {
+resume_build_database <- function(year, ccf = NULL, path = ".", db_prefix = "EFILE") {
   year_path <- file.path(path, year)
   ccf  <- prep_concordance(ccf)
   release_claimed_batches(year_path)
@@ -296,7 +305,7 @@ resume_build_database <- function(year, ccf = NULL, path = ".") {
     return(invisible(NULL))
   }
 
-  build_database(year = year, urls = NULL, ccf = ccf, path = path)
+  build_database(year = year, urls = NULL, ccf = ccf, path = path, db_prefix = db_prefix)
 }
 
 

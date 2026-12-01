@@ -1,3 +1,20 @@
+# ef2 (development version)
+
+## Form 990-T
+
+* New functions build the 990-T on its own, as the 990-PF is, into
+  `<path>/<year>/EFILE990T<year>.duckdb`: `prep_index_990t()`,
+  `split_index_990t()`, `build_database_990t()`,
+  `resume_build_database_990t()`, `extract_tables_990t()` and
+  `xpath_report_990t()`. See `?form_990t`.
+* `get_keys()` reads the 990-T amended flag (`IRS990T/AmendedReturnInd`, all
+  schemas from 2020v1.0). Before, an amended 990-T got `RETURN_AMENDED_X = FALSE`.
+* `build_database()`, `resume_build_database()`, `extract_csv_tables()`,
+  `build_table()`, `build_rdb_table()`, `flatten_table()`, `add_keys()`,
+  `add_exempt_type()`, `exempt_type_sql()` and `generate_xpath_report()` gain
+  `db_prefix` (default `"EFILE"`, so 990 builds are unchanged). The 990-T
+  functions pass `"EFILE990T"`.
+
 # ef2 2.0.0 (2026-10-09)
 
 The second major release adds the 990-PF and moves the published tables onto

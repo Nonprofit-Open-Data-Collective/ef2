@@ -4,10 +4,14 @@
 #' @param table_name Character table identifier in the concordance.
 #' @param year Integer year.
 #' @param con DBI connection to DuckDB.
+#' @param db_prefix Database name prefix (default `"EFILE"`). The database
+#'   is `<db_prefix><year>.duckdb`, and its tables are read as
+#'   `<db_prefix><year>.<TABLE>`. Use `"EFILE990T"` for the 990-T archives
+#'   (see [build_database_990t()]).
 #' @return A lazy tibble (dbplyr) that can be `collect()`ed.
 #' @export
-flatten_table <- function( table_name, year, con ) {
-  fn <- paste0( "EFILE", year, ".FLATXML" )
+flatten_table <- function( table_name, year, con, db_prefix = "EFILE" ) {
+  fn <- paste0( db_prefix, year, ".FLATXML" )
   db <- dplyr::tbl( con, fn )
   wide_00 <- db %>%
     dplyr::filter( .data$TYPE == "terminal" ) %>% 
@@ -28,10 +32,14 @@ flatten_table <- function( table_name, year, con ) {
 #' @param year Integer year.
 #' @param cc_file Concordance crosswalk data frame.
 #' @param con DBI connection.
+#' @param db_prefix Database name prefix (default `"EFILE"`). The database
+#'   is `<db_prefix><year>.duckdb`, and its tables are read as
+#'   `<db_prefix><year>.<TABLE>`. Use `"EFILE990T"` for the 990-T archives
+#'   (see [build_database_990t()]).
 #' @return A tibble with KEYS columns relocated first.
 #' @export
-add_keys <- function( db_tbl, table_name, year, cc_file, con ) {
-  keys   <- dplyr::tbl( con, paste0( "EFILE", year, ".KEYS" ) )
+add_keys <- function( db_tbl, table_name, year, cc_file, con, db_prefix = "EFILE" ) {
+  keys   <- dplyr::tbl( con, paste0( db_prefix, year, ".KEYS" ) )
   db_tbl <- dplyr::right_join( keys, db_tbl, by = "OBJECTID" )
 
   new.order <- cc_file %>%
@@ -77,12 +85,16 @@ add_keys <- function( db_tbl, table_name, year, cc_file, con ) {
 #' sorted and joined with `";"` (e.g. `"501c4;501c6"`), rather than having one
 #' picked silently (cf. EF2-3). None has been observed in TY2009-2024.
 #'
-#' @param year Integer tax year; tables are read as `EFILE<year>.FLATXML` and
-#'   `EFILE<year>.ATTRIBUTES`.
+#' @param year Integer tax year; tables are read as `<db_prefix><year>.FLATXML` and
+#'   `<db_prefix><year>.ATTRIBUTES`.
+#' @param db_prefix Database name prefix (default `"EFILE"`). The database
+#'   is `<db_prefix><year>.duckdb`, and its tables are read as
+#'   `<db_prefix><year>.<TABLE>`. Use `"EFILE990T"` for the 990-T archives
+#'   (see [build_database_990t()]).
 #' @return A character string of SQL.
 #' @keywords internal
-exempt_type_sql <- function( year ) {
-  db <- paste0( "EFILE", year )
+exempt_type_sql <- function( year, db_prefix = "EFILE" ) {
+  db <- paste0( db_prefix, year )
   N  <- "(irs:)?"
   form <- sprintf( "^/%sReturn/%sReturnData/%sIRS990(EZ)?/", N, N, N )
   part <- sprintf( "(%sForm990PartI/)?", N )
@@ -133,10 +145,14 @@ FROM sub FULL JOIN ind ON sub.OBJECTID = ind.OBJECTID",
 #' @param db_tbl Lazy tibble of the header table, with `OBJECTID`.
 #' @param year Integer tax year.
 #' @param con DBI connection.
+#' @param db_prefix Database name prefix (default `"EFILE"`). The database
+#'   is `<db_prefix><year>.duckdb`, and its tables are read as
+#'   `<db_prefix><year>.<TABLE>`. Use `"EFILE990T"` for the 990-T archives
+#'   (see [build_database_990t()]).
 #' @return `db_tbl` with `F9_00_ORG_EXEMPT_TYPE` added.
 #' @export
-add_exempt_type <- function( db_tbl, year, con ) {
-  et <- dplyr::tbl( con, dplyr::sql( exempt_type_sql( year ) ) )
+add_exempt_type <- function( db_tbl, year, con, db_prefix = "EFILE" ) {
+  et <- dplyr::tbl( con, dplyr::sql( exempt_type_sql( year, db_prefix ) ) )
   db_tbl <- dplyr::left_join( db_tbl, et, by = "OBJECTID" )
 
   stat <- grep( "^F9_00_EXEMPT_STAT_", colnames( db_tbl ), value = TRUE )
@@ -157,6 +173,10 @@ add_exempt_type <- function( db_tbl, year, con ) {
 #' @param con DBI connection.
 #' @param cc_file Concordance crosswalk.
 #' @param post_to_s3 Logical, if TRUE write to S3 using DuckDB COPY.
+#' @param db_prefix Database name prefix (default `"EFILE"`). The database
+#'   is `<db_prefix><year>.duckdb`, and its tables are read as
+#'   `<db_prefix><year>.<TABLE>`. Use `"EFILE990T"` for the 990-T archives
+#'   (see [build_database_990t()]).
 #' @param output One of `"csv"` (default, unchanged behaviour), `"parquet"`, or
 #'   `"both"`. Both formats are written from one materialised temp table, so the
 #'   Parquet file is never a re-parse of the CSV. See [write_table_output()].
@@ -164,14 +184,15 @@ add_exempt_type <- function( db_tbl, year, con ) {
 #'   `normalize_empty`, `sort_key`, `row_group_size`.
 #' @return Invisibly the lazy tibble.
 #' @export
-build_table <- function( table_name, year, con, cc_file, post_to_s3 = FALSE,
+build_table <- function( table_name, year, con, cc_file, post_to_s3 = FALSE, db_prefix = "EFILE",
                          output = c( "csv", "parquet", "both" ), ... ) {
 
   output  <- match.arg( output )
-  wide_00 <- flatten_table( table_name = table_name, year = year, con = con )
-  wide_00 <- add_keys( db_tbl = wide_00, table_name = table_name, year = year, cc_file = cc_file, con = con )
+  wide_00 <- flatten_table( table_name = table_name, year = year, con = con, db_prefix = db_prefix )
+  wide_00 <- add_keys( db_tbl = wide_00, table_name = table_name, year = year, cc_file = cc_file, con = con,
+                       db_prefix = db_prefix )
   if ( table_name == "F9-P00-T00-HEADER" ) {
-    wide_00 <- add_exempt_type( db_tbl = wide_00, year = year, con = con )
+    wide_00 <- add_exempt_type( db_tbl = wide_00, year = year, con = con, db_prefix = db_prefix )
   }
 
   dest <- if ( post_to_s3 ) s3_public_base() else "CSV/"
@@ -194,6 +215,10 @@ build_table <- function( table_name, year, con, cc_file, post_to_s3 = FALSE,
 #' @param con DBI connection.
 #' @param cc_file Concordance crosswalk.
 #' @param post_to_s3 Logical export flag.
+#' @param db_prefix Database name prefix (default `"EFILE"`). The database
+#'   is `<db_prefix><year>.duckdb`, and its tables are read as
+#'   `<db_prefix><year>.<TABLE>`. Use `"EFILE990T"` for the 990-T archives
+#'   (see [build_database_990t()]).
 #' @param output One of `"csv"` (default, unchanged behaviour), `"parquet"`, or
 #'   `"both"`. Both formats are written from one materialised temp table, so the
 #'   Parquet file is never a re-parse of the CSV. See [write_table_output()].
@@ -202,14 +227,14 @@ build_table <- function( table_name, year, con, cc_file, post_to_s3 = FALSE,
 #' @return Invisibly the lazy tibble.
 #' @export
 build_rdb_table <- function( table_name, year, TABLE.HEADERS, con, cc_file,
-                             post_to_s3 = FALSE,
+                             post_to_s3 = FALSE, db_prefix = "EFILE",
                              selection = c( "rdb_table", "header" ),
                              output = c( "csv", "parquet", "both" ), ... ) {
 
   output <- match.arg( output )
 
   selection <- match.arg( selection )
-  db <- dplyr::tbl( con, paste0( "EFILE", year, ".FLATXML" ) )
+  db <- dplyr::tbl( con, paste0( db_prefix, year, ".FLATXML" ) )
 
   if ( selection == "rdb_table" ) {
     # RDB_TABLE is assigned during flattening from the concordance, so every
@@ -240,7 +265,7 @@ build_rdb_table <- function( table_name, year, TABLE.HEADERS, con, cc_file,
       values_from = .data$VALUE,
       values_fill = "" )  
 
-  keys <- dplyr::tbl( con, paste0( "EFILE", year, ".KEYS" ) )
+  keys <- dplyr::tbl( con, paste0( db_prefix, year, ".KEYS" ) )
   key.names <- colnames( keys )
   wide_xx <- dplyr::right_join( keys, wide_xx, by = "OBJECTID" )
 
@@ -303,6 +328,10 @@ build_rdb_table <- function( table_name, year, TABLE.HEADERS, con, cc_file,
 #'   `"both"`. Passed through to [build_table()] and [build_rdb_table()], which
 #'   write both formats from one materialised temp table.
 #' @param ... Further arguments passed to [write_table_output()].
+#' @param db_prefix Database name prefix (default `"EFILE"`). The database
+#'   is `<db_prefix><year>.duckdb`, and its tables are read as
+#'   `<db_prefix><year>.<TABLE>`. Use `"EFILE990T"` for the 990-T archives
+#'   (see [build_database_990t()]).
 #'
 #' @return Invisibly, a character vector of the files written into `wd/CSV`.
 #'
@@ -328,6 +357,7 @@ extract_csv_tables <- function(wd,
                                ccf = NULL,
                                table_headers = NULL,
                                output = c( "csv", "parquet", "both" ),
+                               db_prefix = "EFILE",
                                ...) {
 
   output <- match.arg( output )
@@ -355,7 +385,7 @@ extract_csv_tables <- function(wd,
 
   # ---- Main loop ----
   for (year in years) {
-    db_file <- file.path(wd, year, paste0("EFILE", year, ".duckdb"))
+    db_file <- file.path(wd, year, paste0(db_prefix, year, ".duckdb"))
 
     if (!file.exists(db_file)) {
       warning("Database not found for year ", year, ": ", db_file)
@@ -368,12 +398,12 @@ extract_csv_tables <- function(wd,
 
     # Build header tables
     message("  Building header tables (T00)")
-    purrr::walk(t00, build_table, year, con, ccf, output = output, ...)
+    purrr::walk(t00, build_table, year, con, ccf, output = output, db_prefix = db_prefix, ...)
 
     # Build relational data tables
     message("  Building data tables")
     purrr::walk(t01, build_rdb_table, year, table_headers, con, ccf,
-                output = output, ...)
+                output = output, db_prefix = db_prefix, ...)
 
     DBI::dbDisconnect(con)
     gc()

@@ -11,6 +11,7 @@ build_rdb_table(
   con,
   cc_file,
   post_to_s3 = FALSE,
+  db_prefix = "EFILE",
   selection = c("rdb_table", "header"),
   output = c("csv", "parquet", "both"),
   ...
@@ -29,6 +30,11 @@ build_rdb_table(
 \item{cc_file}{Concordance crosswalk.}
 
 \item{post_to_s3}{Logical export flag.}
+
+\item{db_prefix}{Database name prefix (default \code{"EFILE"}). The database
+is \verb{<db_prefix><year>.duckdb}, and its tables are read as
+\verb{<db_prefix><year>.<TABLE>}. Use \code{"EFILE990T"} for the 990-T archives
+(see \code{\link[=build_database_990t]{build_database_990t()}}).}
 
 \item{selection}{Row-selection strategy. \code{"rdb_table"} (default) filters on
 the \code{RDB_TABLE} column assigned during flattening -- exact, and immune to
